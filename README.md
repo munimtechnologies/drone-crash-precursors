@@ -31,10 +31,18 @@ has checked it yet.
 ## Status
 
 - 2026-12-11: `feas_p3.py` counts, from the public index alone (one request, no flight log), how many crash logs
-  have enough earlier logs of the same vehicle, on the upload date and on the flight's own start time, against
-  pilot-blamed crashes and good flights. Only counts are written.
-- 2026-12-12: [DRAFT-PLAN-P3.md](DRAFT-PLAN-P3.md), a draft of the confirmatory plan (not frozen). It will be
-  completed from the feasibility counts and frozen, with its code, before any flight log is read.
+  have enough earlier logs of the same vehicle. Only counts are written.
+- 2026-12-12: [DRAFT-PLAN-P3.md](DRAFT-PLAN-P3.md), a draft of the confirmatory plan (not frozen).
+- 2026-12-12, **feasibility result** ([feas/feas_p3.json](feas/feas_p3.json), 502,228 index entries, 353,426
+  eligible real-flight logs from 36,242 vehicles): the index has **no flight start time** (`start_time_utc` and
+  `vehicle_flight_time` are absent), so the upload date is the only time basis, and bulk uploads blur it. There are
+  246 `crash_sw_hw` logs (188 vehicles) and 81 `crash_pilot` logs (56 vehicles). Only 47 of the 246 have at least
+  3 earlier logs of the same vehicle within 90 days (45 for 5 in 180 days, 43 for 8 in 365 days; for pilot crashes
+  17, 14 and 12). That is below the roughly 150 cases the draft asked for, so **the plan is not frozen**.
+- 2026-12-12: `feas_p3b.py` (a second index-only count, counts only, no indicator value is computed) tests looser
+  history rules (at least 1, 2 or 3 earlier flights within 365 or 730 days or at any time), collapses re-uploads of
+  one flight, and counts crash logs uploaded in a same-day batch. The plan is frozen only if enough cases remain
+  for a usable test, or the study closes with these counts.
 
 ## Licence
 

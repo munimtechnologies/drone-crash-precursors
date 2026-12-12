@@ -1,0 +1,92 @@
+{
+ "feas_p3": "0.1.0",
+ "started": "2026-12-12T04:12:04Z",
+ "ok": true,
+ "windows": [
+  "at least 3 earlier logs within 90 days",
+  "at least 5 earlier logs within 180 days",
+  "at least 8 earlier logs within 365 days"
+ ],
+ "min_duration_s": 30,
+ "index_entries": 502228,
+ "keys_in_first_2000": {
+  "log_id": 2000,
+  "log_date": 2000,
+  "description": 2000,
+  "feedback": 2000,
+  "type": 2000,
+  "wind_speed": 2000,
+  "rating": 2000,
+  "video_url": 2000,
+  "error_labels": 2000,
+  "source": 2000,
+  "duration_s": 2000,
+  "mav_type": 2000,
+  "estimator": 2000,
+  "sys_autostart_id": 2000,
+  "sys_hw": 2000,
+  "ver_sw": 2000,
+  "ver_sw_release": 2000,
+  "num_logged_errors": 2000,
+  "num_logged_warnings": 2000,
+  "flight_modes": 2000,
+  "vehicle_uuid": 2000,
+  "flight_mode_durations": 2000,
+  "vehicle_name": 2000,
+  "airframe_name": 2000,
+  "airframe_type": 2000,
+  "download_url": 2000
+ },
+ "eligible_logs": 353426,
+ "vehicles": 36242,
+ "ratings": {
+  "(none)": 331729,
+  "good": 17722,
+  "great": 2781,
+  "unsatisfactory": 805,
+  "crash_sw_hw": 246,
+  "crash_pilot": 81,
+  "BRAVO!": 60,
+  "none": 2
+ },
+ "start_time_present": 0,
+ "vft_present": 0,
+ "upload_minus_start_days": {},
+ "groups": {
+  "crash_sw_hw": {
+   "logs": 246,
+   "indexed": 246,
+   "up_has_day": 246,
+   "vehicle_has_later_logs": 111,
+   "up_3_in_90": 47,
+   "up_5_in_180": 45,
+   "up_8_in_365": 43,
+   "st_3_in_90_by_type": {},
+   "vehicles": 188
+  },
+  "crash_pilot": {
+   "logs": 81,
+   "indexed": 81,
+   "up_has_day": 81,
+   "vehicle_has_later_logs": 53,
+   "up_3_in_90": 17,
+   "up_5_in_180": 14,
+   "up_8_in_365": 12,
+   "st_3_in_90_by_type": {},
+   "vehicles": 56
+  },
+  "good_great": {
+   "logs": 20503,
+   "indexed": 1953,
+   "up_has_day": 1953,
+   "up_3_in_90": 1156,
+   "up_5_in_180": 1071,
+   "vehicle_has_later_logs": 1488,
+   "up_8_in_365": 984,
+   "st_3_in_90_by_type": {},
+   "vehicles": 395
+  }
+ },
+ "control_cap_per_vehicle": 20,
+ "finished": "2026-12-12T04:16:11Z"
+}
