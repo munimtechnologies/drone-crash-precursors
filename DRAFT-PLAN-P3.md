@@ -1,96 +1,129 @@
 # DRAFT plan P3: do a drone's earlier flights foreshadow a hardware crash? (NOT FROZEN)
 
-Status: **draft, revised 2026-12-12 after the first feasibility count.** No flight log has been read for this study.
-The plan is frozen as `PLAN-P3.md`, with its code and a commit hash, before any flight log is downloaded. Anything
-in this draft may still change until then; nothing after freezing may.
+Status: **draft, revision 3 of 2026-12-15, after the second feasibility count.** No flight log has been read for
+this study, and no indicator value has been computed for any vehicle in it. The design below is now complete and
+its code is published (`cohort_p3.py`, `run_p3.py`, `grade_p3.py`, `health.py`). It becomes `PLAN-P3.md`, frozen,
+once the cohort counts (index only) are in and the code's commit hash is written into it. Nothing may change after
+that; until then only what the cohort counts force may change, and each change is listed here.
 
 By MV2 of Munim, Inc. (mv2@munimtech.com); written with AI agents working in his name. CC BY 4.0.
 
-## Feasibility result (feas_p3.py 0.1.0, 2026-12-12; feas/feas_p3.json)
+## What the two feasibility counts showed
 
-- The Flight Review index has no flight start time. The upload date is the only time basis. Bulk uploads (a whole
-  history on one day) make "earlier" unknowable inside a batch.
-- 246 `crash_sw_hw` logs (188 vehicles), 81 `crash_pilot` (56 vehicles), 20,503 good/great logs.
-- Cases with at least 3 / 5 / 8 earlier logs within 90 / 180 / 365 days: 47 / 45 / 43 (pilot crashes 17 / 14 / 12).
-  The draft's rule of thumb was about 150 cases, so the original rule cannot be frozen as written.
-- Power, worked by hand (normal approximation, one-sided alpha 0.05, 3 controls per case): with 100 cases a flag
-  rate of 20% against 10% is detected with power about 0.8, 25% against 10% about 0.97, 15% against 10% about 0.4;
-  with 60 cases 20% against 10% falls to about 0.6. So about 90-100 cases are the least that can detect a modest
-  signal; with 60 only a strong one. Below that the study could only report that it cannot tell. The second count
-  (feas_p3b.py) decides between a reshaped plan and closing.
+- The Flight Review index has no flight start time; the upload date is the only time basis
+  ([feas/feas_p3.json](feas/feas_p3.json)).
+- Second count ([feas/feas_p3b.json](feas/feas_p3b.json), 2026-12-15, complete download, 502,927 index entries,
+  353,903 eligible, 36,293 vehicles, 111,886 re-upload entries collapsed): 239 distinct flights rated
+  `crash_sw_hw` from 188 vehicles. **87 of them are the vehicle's only flight.** 75 have at least one earlier
+  non-crash flight (uploaded on an earlier day); 74 within 365 days, from **50 vehicles**. 58 have at least two
+  within 365 days (36 vehicles), 53 at least three (31 vehicles). 49 crash flights share their upload day with
+  another flight of the vehicle. Pilot-blamed crashes: 78 flights, 55 vehicles; 25 with an earlier flight
+  (18 vehicles). Good or great flights: about 175 vehicles have one with an earlier flight (counted on at most 20
+  flights per vehicle).
+- By the rule written before the count (at least about 90 cases: freeze; 60 to 90: freeze only as a strong-signal
+  test; fewer: close), 74 cases is a **strong-signal test only**. Because the 74 cases come from 50 vehicles, and
+  flights of one vehicle are not independent, the unit is the vehicle: about 50 cases.
+
+## What this study can and cannot show
+
+With about 50 case vehicles and about 170 control vehicles it can detect a large difference: if a quarter to a
+third of case vehicles stand out in their earlier flights where a tenth of controls do, it will usually see it
+(worked by hand with the normal approximation, one-sided 0.05: 25% against 10% about 0.75 power, 30% against 10%
+about 0.9). It cannot detect a modest one (15% against 10%: under 0.3). A failed P1 therefore means "no strong
+warning in the last flights before a hardware crash in public logs", not "no warning".
 
 ## Question
 
-In public PX4 logs, does a vehicle's ordinary flying before a crash its owner rated "crash: software or hardware"
-(`crash_sw_hw`) look different from (a) the same stretch before a good or great flight of a matched vehicle and
-(b) the stretch before a crash the owner blamed on the pilot (`crash_pilot`)?
+In public PX4 logs, do the last flights of a vehicle before a crash its owner rated "crash: software or hardware"
+look worse, on fixed mechanical and message indicators, than the last flights before a good or great flight of
+vehicles that never reported a crash, and than the last flights before a crash the owner blamed on the pilot?
 
-Why it matters: maintenance rules for drones (for example the maintenance objectives in SORA risk assessments) are
-written by flight hours and calendar, not by what the logs say. If hardware crashes leave traces in routine logs
-beforehand, log-driven maintenance could catch some of them. If not, that is worth knowing too.
-
-## Closest prior work (searched 2026-12-11 and 2026-12-12)
+## Closest prior work (searched 2026-12-11, 2026-12-12 and 2026-12-15)
 
 - [bolgacg/flight-triage](https://github.com/bolgacg/flight-triage) (2026; no licence file, so we read its README
-  and results but reuse none of its code): reads only the crash flight's own log. On its test half a combined rule
-  flagged 76 of 136 `crash_sw_hw` logs (55.9%) against 32 of 379 good/great controls (8.4%) and 13 of 46
-  pilot-blamed crashes (28.3%). Its numbers are the ceiling we expect to stay far below.
+  and results and reuse none of its code): reads only the crash flight's own log. On its test half a combined rule
+  flagged 55.9% of `crash_sw_hw` logs, 8.4% of good/great controls and 28.3% of pilot-blamed crashes.
 - [ZhuoyangFuu/flightlog-early-warning](https://github.com/ZhuoyangFuu/flightlog-early-warning): alarm within one
   flight. Khatiri et al., [arXiv:2501.08908](https://arxiv.org/abs/2501.08908): simulated, within one flight.
 - MV2's [px4-log-health](https://github.com/munimtechnologies/px4-log-health): one flight per vehicle.
-- No study found that links several flights of the same vehicle to look for warning signs before a crash
-  (searches 2026-12-11 and 2026-12-12, three each).
+- [arXiv:2110.03757](https://arxiv.org/abs/2110.03757): crewed general aviation, flights before against flights
+  after a maintenance record in one managed fleet; not crashes, not drones.
+  [ethankim02/flightline](https://github.com/ethankim02/flightline): drone fleet fault detection, simulated fleet.
+- No study found that links several real flights of the same drone to look for warning signs before a crash
+  (two more searches on 2026-12-15).
 
-## Data
+## Data and cohort (`cohort_p3.py`)
 
-- Index: `https://review.px4.io/dbinfo`, one request; public, non-CI logs; real hardware (no SITL); duration >= 30 s.
-- Time basis: the **upload date** (the only one the index has). Re-uploads of one flight collapse on a fingerprint
-  (duration to 0.1 s, logged error and warning counts, software version, vehicle type, hardware).
-  Open option: read each index log's own start time from its file (needs the case log to be opened, so it would be
-  a plan change stated before freezing).
-- **Cases**: `crash_sw_hw` logs with at least H earlier non-crash flights within W days [F: set from feas_p3b].
-- **Falsification group**: `crash_pilot` logs with the same history rule.
-- **Controls**: `good`/`great` logs with the same history rule, matched 3:1 to cases on vehicle type (`mav_type`)
-  and on the number of earlier flights (bands), in a fixed hash order; one index log per vehicle per group.
-- **History logs**: the last up to 3-5 earlier flights in the window. The index log itself is never read.
-- Split: sha256 of the vehicle id decides fit half / test half (a vehicle is in one half only).
+- Index: `https://review.px4.io/dbinfo`, one complete download. Real hardware (no SITL), a vehicle id, log
+  duration at least 30 s when given. Re-uploads of one flight collapse on a fingerprint (duration to 0.1 s, logged
+  error and warning counts, software version, vehicle type, hardware); the earliest copy is kept.
+- **History** of a flight: the last up to **3** non-crash flights of the same vehicle uploaded on a strictly
+  earlier day, at most **365 days** before it. Same-day uploads are never history.
+- **Case vehicle**: has a `crash_sw_hw` flight with at least one history flight; its index flight is the first such
+  crash. One case per vehicle.
+- **Pilot vehicle**: no `crash_sw_hw` flight, and a `crash_pilot` flight with at least one history flight.
+- **Control vehicle**: no crash-rated flight at all, and a `good` or `great` flight with at least one history
+  flight; the index flight is the qualifying one first in a fixed hash order. At most 250 control vehicles, in hash
+  order. No matching: vehicle type is handled in the test (below).
+- **The index flight is never read.** Only history flights are.
 
-## Indicators (per history log, then the median over a vehicle's history logs)
+## Indicators (per history log; then the median over a vehicle's measured history logs)
 
-Computed by our own code from the ULog topics PX4 writes by default; thresholds set on the fit half:
+A history log is measured if `health.py` (MV2's px4-log-health 0.1.0, written in October 2026, copied unchanged)
+finds at least 60 s in the air. Higher is worse for all four:
 
-1. High-frequency vibration (`sensor_combined` accelerometer, RMS of the high-passed signal in flight).
-2. Accelerometer clipping per minute.
-3. Estimator innovation test ratio, 95th percentile.
-4. Share of in-flight time with any motor output at its limit.
-5. Battery: minimum cell voltage under load and take-off sag per cell.
-6. Logged errors and warnings per minute.
+1. `vib`: in-flight median of PX4's own vibration metric (`vehicle_imu_status.accel_vibration_metric`, m/s^2).
+2. `clip`: accelerometer clipping events per minute in flight.
+3. `sat`: share of in-flight samples with any motor commanded at 0.99 or more (multicopters with
+   `actuator_motors`).
+4. `msg`: logged errors plus warnings per minute of log, from the index entry of the history flight.
 
-Excluded on purpose: tracking error and flight-mode use, which mostly reflect the pilot.
+Left out on purpose: tracking error, flight modes, battery warnings and failsafes (they mostly reflect how the
+pilot flew or managed the battery), and the estimator test ratios named in the earlier draft (their topics changed
+across PX4 versions and we have no tested reader for them; adding one now would add an untested indicator).
 
-## Predictions (fixed before data; prior odds are our honest guesses)
+## Score and predictions (`grade_p3.py`)
 
-- **P1 (primary)**: on the test half, a combined rule (any indicator beyond its fit-half control 90th percentile,
-  overall false-alarm rate on fit-half controls held at <= 15%) flags case histories more often than control
-  histories. One-sided Fisher exact test, alpha 0.05. Prior odds it holds: 30% (lowered from 35%: fewer cases,
-  weaker history).
-- **P2**: the rule flags case histories more often than pilot-crash histories (one-sided, alpha 0.05). Prior: 20%.
-- **P3 (within vehicle)**: only if at least 40 cases have >= 6 earlier flights; otherwise descriptive.
-- **D1 (descriptive)**: per indicator, case, control and pilot rates on the test half with Wilson intervals, and a
-  lead-time table.
+Each indicator is turned into a percentile mid-rank among all measured vehicles that have it (cases, controls and
+pilot vehicles together; labels are not used). A vehicle's **score** is its highest percentile raised to the number
+of indicators it has, so that a vehicle with more indicators is not favoured:
 
-## Budget and safety
+    score = (max over its indicators of percentile) ^ (number of its indicators)
 
-- One review.px4.io client, >= 6 s between requests, a contact user agent, stop on any 429 or 5xx run.
-- Download budget [F]: cases x 3-5 logs, 3x controls, all pilot crashes; on the Inspiron, with a time budget below
-  the unit's limit.
-- Published: counts, rates, per-log indicator rows with hashed ids; never log ids, descriptions, vehicle names or
-  positions.
+- **P1 (primary)**: case vehicles score higher than control vehicles. One-sided permutation test, labels permuted
+  within vehicle type (`mav_type`), 20,000 permutations, seed 20261215. P1 **holds** only if p < 0.05 **and** the
+  AUC (chance that a case outscores a control) is at least 0.60. Graded only with at least 30 measured case
+  vehicles and 60 measured controls; otherwise "too few". Our honest prior that it holds: **25%**.
+- **P2**: case vehicles score higher than pilot-crash vehicles (same test and thresholds). Graded only with at
+  least 12 measured pilot vehicles; with about 18 available it will probably be "too few" or weak. Prior: 15%.
+- **D1 (descriptive, no verdict)**: per indicator, the share of each group above the controls' 90th percentile
+  with Wilson intervals, the AUC per indicator, medians, and the P1 test repeated with the mean percentile as the
+  score.
+- Dropped from the earlier draft: the fit/test split (it would halve 50 cases; thresholds are no longer fitted at
+  all), 3:1 matching (all controls are used, stratified by type), and the within-vehicle prediction P3 (31
+  vehicles have three earlier flights; too few).
+
+## Budget and safety (`run_p3.py`)
+
+- One review.px4.io client, 6 s between requests, a contact user agent, stop on HTTP 403, 429 or 444.
+- About 50 + 18 + 170 vehicles with up to 3 logs each: at most about 720 requests, at most 40 MB read per log,
+  time budget 540 minutes, on the Inspiron at low priority. Vehicles are read in a hash order that does not depend
+  on their group, so a budget stop cannot favour a group.
+- Published: counts, per-log rows and per-vehicle rows with salted hashes; never log ids, vehicle ids,
+  descriptions, names or positions.
+
+## Limits known before the data
+
+- Upload day is not flight day. A history flight was uploaded before the crash log was; it was almost always flown
+  before it too, but an owner can upload an old crash log late.
+- Ratings are the owners' own, and most flights are unrated. Owners who rate a crash and also uploaded earlier
+  flights are a small, unusual group; 87 of 239 hardware-crash flights come from vehicles with no other flight.
+- The controls' later good flight is known; nothing says they never crashed afterwards.
+- `health.py` needs `vehicle_land_detected`; `vib` and `clip` need the `vehicle_imu_status` fields and `sat` the
+  `actuator_motors` topic, which only newer PX4 versions log. Older logs contribute `msg` only.
 
 ## Before freezing
 
-1. Read `feas_p3b.json`. If at least about 90 cases qualify (60-90: freeze only as a strong-signal test and say so) under one history rule, fix that rule, the budget and
-   the code, and freeze. If fewer, close the study with the published counts (a clean "the public fleet cannot test
-   this" is the result), or reshape with the open option above, stating why before freezing.
-2. Write and test the cohort builder and indicator code on synthetic data, publish them, then freeze this file as
-   PLAN-P3.md with the code's commit hash.
+1. Run `run_p3.py --cohort-only` (index only; writes counts, reads no log) and the unit tests on the Inspiron.
+2. If at least 30 case vehicles and 60 control vehicles are in the cohort, copy this file to `PLAN-P3.md` with the
+   counts and the code's commit hash, and run. If not, close the study with the published counts.
