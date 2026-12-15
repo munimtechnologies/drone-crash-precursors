@@ -1,0 +1,185 @@
+{
+ "feas_p3b": "0.2.1",
+ "started": "2026-12-15T00:39:58Z",
+ "ok": true,
+ "min_duration_s": 30,
+ "index_entries": 502927,
+ "eligible_entries": 353903,
+ "vehicles": 36293,
+ "reupload_entries_collapsed": 111886,
+ "groups": {
+  "crash_sw_hw": {
+   "logs_rated_raw": 246,
+   "flights": 239,
+   "vehicles": 188,
+   "indexed": 239,
+   "rules": {
+    "ge1_within_365d": 74,
+    "ge2_within_365d": 58,
+    "ge3_within_365d": 53,
+    "ge1_within_730d": 75,
+    "ge3_within_90d": 47,
+    "ge5_within_180d": 45,
+    "ge1_within_any": 75,
+    "ge3_within_any": 53
+   },
+   "vehicles_with_rule": {
+    "ge1_within_365d": 50,
+    "ge2_within_365d": 36,
+    "ge3_within_365d": 31,
+    "ge1_within_730d": 51,
+    "ge3_within_90d": 27,
+    "ge5_within_180d": 25,
+    "ge1_within_any": 51,
+    "ge3_within_any": 31
+   },
+   "same_day_ge1": 49,
+   "same_day_ge2": 29,
+   "no_other_flight": 87,
+   "vehicle_flights_bins": {
+    "1": 87,
+    "2-3": 57,
+    "4-9": 27,
+    "10-29": 20,
+    "30+": 48
+   },
+   "max_cases_one_vehicle": 6
+  },
+  "crash_pilot": {
+   "logs_rated_raw": 81,
+   "flights": 78,
+   "vehicles": 55,
+   "indexed": 78,
+   "rules": {
+    "ge1_within_365d": 25,
+    "ge2_within_365d": 21,
+    "ge3_within_365d": 19,
+    "ge1_within_730d": 25,
+    "ge3_within_90d": 17,
+    "ge5_within_180d": 14,
+    "ge1_within_any": 25,
+    "ge3_within_any": 19
+   },
+   "vehicles_with_rule": {
+    "ge1_within_365d": 18,
+    "ge2_within_365d": 16,
+    "ge3_within_365d": 14,
+    "ge1_within_730d": 18,
+    "ge3_within_90d": 13,
+    "ge5_within_180d": 11,
+    "ge1_within_any": 18,
+    "ge3_within_any": 14
+   },
+   "same_day_ge1": 18,
+   "same_day_ge2": 9,
+   "no_other_flight": 14,
+   "vehicle_flights_bins": {
+    "1": 14,
+    "2-3": 23,
+    "4-9": 13,
+    "10-29": 17,
+    "30+": 11
+   },
+   "max_cases_one_vehicle": 7
+  },
+  "unsatisfactory": {
+   "logs_rated_raw": 805,
+   "flights": 753,
+   "vehicles": 265,
+   "indexed": 753,
+   "rules": {
+    "ge1_within_365d": 469,
+    "ge2_within_365d": 442,
+    "ge3_within_365d": 422,
+    "ge1_within_730d": 470,
+    "ge3_within_90d": 413,
+    "ge5_within_180d": 386,
+    "ge1_within_any": 470,
+    "ge3_within_any": 423
+   },
+   "vehicles_with_rule": {
+    "ge1_within_365d": 89,
+    "ge2_within_365d": 73,
+    "ge3_within_365d": 66,
+    "ge1_within_730d": 90,
+    "ge3_within_90d": 59,
+    "ge5_within_180d": 53,
+    "ge1_within_any": 90,
+    "ge3_within_any": 67
+   },
+   "same_day_ge1": 536,
+   "same_day_ge2": 375,
+   "no_other_flight": 91,
+   "vehicle_flights_bins": {
+    "1": 91,
+    "2-3": 93,
+    "4-9": 91,
+    "10-29": 120,
+    "30+": 358
+   },
+   "max_cases_one_vehicle": 67
+  },
+  "good_great": {
+   "logs_rated_raw": 20503,
+   "flights": 19175,
+   "vehicles": 394,
+   "indexed": 1912,
+   "rules": {
+    "ge1_within_365d": 1405,
+    "ge2_within_365d": 1300,
+    "ge3_within_365d": 1202,
+    "ge1_within_730d": 1407,
+    "ge3_within_90d": 1139,
+    "ge5_within_180d": 1053,
+    "ge1_within_any": 1408,
+    "ge3_within_any": 1204
+   },
+   "vehicles_with_rule": {
+    "ge1_within_365d": 174,
+    "ge2_within_365d": 141,
+    "ge3_within_365d": 118,
+    "ge1_within_730d": 176,
+    "ge3_within_90d": 111,
+    "ge5_within_180d": 89,
+    "ge1_within_any": 176,
+    "ge3_within_any": 119
+   },
+   "same_day_ge1": 1526,
+   "same_day_ge2": 1258,
+   "no_other_flight": 129,
+   "vehicle_flights_bins": {
+    "1": 129,
+    "2-3": 149,
+    "4-9": 263,
+    "10-29": 412,
+    "30+": 959
+   },
+   "max_cases_one_vehicle": 3002
+  }
+ },
+ "control_cap_per_vehicle": 20,
+ "rules": [
+  "at least 1 earlier flights within 365 days",
+  "at least 2 earlier flights within 365 days",
+  "at least 3 earlier flights within 365 days",
+  "at least 1 earlier flights within 730 days",
+  "at least 3 earlier flights within 90 days",
+  "at least 5 earlier flights within 180 days",
+  "at least 1 earlier flights within any time",
+  "at least 3 earlier flights within any time"
+ ],
+ "download": {
+  "attempts": 1,
+  "tries": [
+   {
+    "attempt": 1,
+    "bytes": 34468711,
+    "content_length": 34468711,
+    "complete": true
+   }
+  ],
+  "gzip": true,
+  "bytes": 34468711
+ },
+ "finished": "2026-12-15T00:42:14Z"
+}
