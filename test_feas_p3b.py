@@ -1,5 +1,7 @@
 """Tests for feas_p3b.py on synthetic data. Expected numbers were worked out by hand (see comments)."""
 
+import gzip
+import io
 import json
 import os
 import tempfile
@@ -126,6 +128,98 @@ class TestSummary(unittest.TestCase):
             self.assertTrue(res["ok"])
             self.assertEqual(res["groups"]["crash_sw_hw"]["rules"]["ge1_within_365d"], 1)
             self.assertEqual(res["groups"]["crash_sw_hw"]["rules"]["ge2_within_365d"], 0)
+            self.assertNotIn("download", res)            # a local file is never downloaded
+
+
+# ---------------------------------------------------------------- 0.2.1: complete downloads
+
+PAYLOAD = json.dumps([{"k": i, "pad": "x" * 50} for i in range(2000)]).encode()
+GZ = gzip.compress(PAYLOAD, mtime=0)
+
+
+class FakeResp(io.BytesIO):
+    def __init__(self, data, content_length=None):
+        super().__init__(data)
+        self.headers = {} if content_length is None else {"Content-Length": str(content_length)}
+
+
+def opener_from(bodies, calls):
+    """A stand-in for urlopen that serves the given (data, content_length) pairs in turn."""
+    def op(req, timeout=None):
+        calls.append(req.get_header("User-agent"))
+        data, cl = bodies[min(len(calls) - 1, len(bodies) - 1)]
+        return FakeResp(data, cl)
+    return op
+
+
+class TestDownload(unittest.TestCase):
+    def test_file_is_complete(self):
+        with tempfile.TemporaryDirectory(prefix="mv2-feas-p3b-test-") as d:
+            p = os.path.join(d, "x")
+            with open(p, "wb") as f:
+                f.write(GZ)
+            self.assertTrue(b.file_is_complete(p))
+            self.assertTrue(b.file_is_complete(p, len(GZ)))
+            self.assertFalse(b.file_is_complete(p, len(GZ) + 1))      # shorter than Content-Length
+            with open(p, "wb") as f:
+                f.write(GZ[: len(GZ) // 2])                            # truncated gzip, as on 2026-12-12
+            self.assertFalse(b.file_is_complete(p))
+            with open(p, "wb") as f:
+                f.write(PAYLOAD)                                       # plain JSON, no length: accepted
+            self.assertTrue(b.file_is_complete(p))
+            with open(p, "wb") as f:
+                pass
+            self.assertFalse(b.file_is_complete(p))                    # empty file
+
+    def test_retry_after_truncated_body(self):
+        calls, waits = [], []
+        op = opener_from([(GZ[:100], None), (GZ, len(GZ))], calls)
+        with tempfile.TemporaryDirectory(prefix="mv2-feas-p3b-test-") as d:
+            dest = os.path.join(d, "dbinfo.bin")
+            info = b.fetch_to_file("https://example.invalid/dbinfo", dest, opener=op, sleep=waits.append)
+            with open(dest, "rb") as f:
+                self.assertEqual(gzip.decompress(f.read()), PAYLOAD)
+        self.assertEqual(info["attempts"], 2)
+        self.assertTrue(info["gzip"])
+        self.assertEqual(info["bytes"], len(GZ))
+        self.assertEqual(waits, [30])
+        self.assertFalse(info["tries"][0]["complete"])
+        self.assertIn("feasibility-b/0.2.1", calls[0])
+
+    def test_gives_up_after_all_tries(self):
+        calls, waits = [], []
+        op = opener_from([(GZ[:100], None)], calls)
+        with tempfile.TemporaryDirectory(prefix="mv2-feas-p3b-test-") as d:
+            with self.assertRaises(RuntimeError):
+                b.fetch_to_file("https://example.invalid/dbinfo", os.path.join(d, "x"), opener=op,
+                                sleep=waits.append)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(waits, [30, 60, 120])
+
+    def test_network_error_is_retried(self):
+        calls, waits = [], []
+
+        def op(req, timeout=None):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OSError("connection reset")
+            return FakeResp(GZ, len(GZ))
+        with tempfile.TemporaryDirectory(prefix="mv2-feas-p3b-test-") as d:
+            info = b.fetch_to_file("https://example.invalid/dbinfo", os.path.join(d, "x"), opener=op,
+                                   sleep=waits.append)
+        self.assertEqual(info["attempts"], 2)
+        self.assertIn("connection reset", info["tries"][0]["error"])
+
+    def test_loaded_rows_from_downloaded_gzip(self):
+        ents = [{"vehicle_uuid": "u", "sys_hw": "PX4", "duration_s": 60.0 + i, "log_date": "2026-01-%02d 00:00:00" % (i + 1),
+                 "rating": "", "mav_type": "2", "ver_sw": "x", "num_logged_errors": 0, "num_logged_warnings": 0}
+                for i in range(3)]
+        with tempfile.TemporaryDirectory(prefix="mv2-feas-p3b-test-") as d:
+            p = os.path.join(d, "dbinfo.bin")
+            with open(p, "wb") as f:
+                f.write(gzip.compress(json.dumps(ents).encode(), mtime=0))
+            rows_, total = b.load_index2(p, None)
+        self.assertEqual((total, len(rows_)), (3, 3))
 
 
 if __name__ == "__main__":

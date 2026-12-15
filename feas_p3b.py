@@ -14,6 +14,11 @@ Re-uploads: two entries of one vehicle with the same fingerprint (duration to 0.
 counts, software version, vehicle type, hardware) are one flight; the earliest upload day is kept. Entries without a
 duration are never collapsed.
 
+0.2.1 (2026-12-15): the 0.2.0 run on 2026-12-12 failed only because the index download ended early ("Compressed file
+ended before the end-of-stream marker was reached"). The index is now downloaded to a temporary file first, checked
+for completeness (Content-Length when the server sends one, and a full gzip decode when the body is gzip), and
+fetched again (at most 4 tries, 30/60/120 s apart) before it is read. The counting code is unchanged.
+
 It prints COUNTS ONLY. It deliberately computes no indicator value (no error or warning rates) so that nothing about
 the outcome is seen before the plan is frozen. No vehicle ids, log ids or descriptions are written.
 By MV2 of Munim, Inc. (mv2@munimtech.com); written with AI agents working in his name. Apache-2.0.
@@ -22,17 +27,21 @@ By MV2 of Munim, Inc. (mv2@munimtech.com); written with AI agents working in his
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import os
+import shutil
 import sys
+import tempfile
 import time
 import traceback
 import urllib.request
-from collections import Counter, defaultdict
+import zlib
+from collections import defaultdict
 
 import feas_p3 as v1
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 RULES = ((1, 365), (2, 365), (3, 365), (1, 730), (3, 90), (5, 180), (1, 36500), (3, 36500))
 CONTROL_CAP = v1.CONTROL_CAP
 GROUPS = (
@@ -42,6 +51,7 @@ GROUPS = (
     ("good_great", lambda r: r["rating"] in v1.GOOD),
 )
 SIZE_BINS = (("1", 1, 1), ("2-3", 2, 3), ("4-9", 4, 9), ("10-29", 10, 29), ("30+", 30, 10 ** 9))
+RETRY_WAITS_S = (30, 60, 120)
 
 
 def rule_key(k, d):
@@ -171,14 +181,67 @@ def summarise2(rows):
                       for k, d in RULES]}
 
 
-def load_index2(path_or_url, ijson_mod=None):
+# ---------------------------------------------------------------- downloading the index completely
+
+def file_is_complete(path, expected_bytes=None):
+    """True when the downloaded file is whole: its size equals the Content-Length (when one was sent) and, when it
+    is gzip, it decodes to the end-of-stream marker. A truncated gzip raises EOFError inside gzip; that is False."""
+    size = os.path.getsize(path)
+    if expected_bytes is not None and size != expected_bytes:
+        return False
+    with open(path, "rb") as f:
+        magic = f.read(2)
+    if magic == v1.GZIP_MAGIC:
+        try:
+            with gzip.open(path, "rb") as g:
+                while g.read(1 << 20):
+                    pass
+        except (EOFError, OSError, zlib.error):
+            return False
+    return size > 0
+
+
+def fetch_to_file(url, dest, opener=None, sleep=time.sleep, waits=RETRY_WAITS_S, ua=None):
+    """Download `url` to `dest` and check it is complete; retry after each wait in `waits`.
+    Returns a dict describing the download; raises RuntimeError when every try was incomplete."""
+    opener = opener or urllib.request.urlopen
+    ua = ua or v1.UA.replace("feasibility/0.1.0", "feasibility-b/" + __version__)
+    tries = []
+    for attempt in range(len(waits) + 1):
+        if attempt:
+            sleep(waits[attempt - 1])
+        note = {"attempt": attempt + 1}
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": ua})
+            with opener(req, timeout=900) as resp:
+                cl = resp.headers.get("Content-Length") if getattr(resp, "headers", None) is not None else None
+                expected = int(cl) if cl and str(cl).isdigit() else None
+                with open(dest, "wb") as out:
+                    shutil.copyfileobj(resp, out, 1 << 20)
+            note["bytes"] = os.path.getsize(dest)
+            note["content_length"] = expected
+            note["complete"] = file_is_complete(dest, expected)
+        except Exception as exc:  # network errors count as an incomplete try
+            note["complete"] = False
+            note["error"] = "%s: %s" % (type(exc).__name__, str(exc)[:200])
+        tries.append(note)
+        if note["complete"]:
+            with open(dest, "rb") as f:
+                gz = f.read(2) == v1.GZIP_MAGIC
+            return {"attempts": len(tries), "tries": tries, "gzip": gz, "bytes": note["bytes"]}
+    raise RuntimeError("index download incomplete after %d tries: %s" % (len(tries), json.dumps(tries)))
+
+
+def load_index2(path_or_url, ijson_mod=None, download_info=None):
     if path_or_url.startswith("https://"):
-        req = urllib.request.Request(path_or_url, headers={"User-Agent": v1.UA.replace("feasibility/0.1.0", "feasibility-b/" + __version__)})
-        f = urllib.request.urlopen(req, timeout=900)
-    else:
-        f = open(path_or_url, "rb")
+        with tempfile.TemporaryDirectory(prefix="mv2-feas-p3b-dl-") as d:
+            local = os.path.join(d, "dbinfo.bin")
+            info = fetch_to_file(path_or_url, local)
+            if download_info is not None:
+                download_info.update(info)
+            return load_index2(local, ijson_mod)
     rows, total = [], 0
-    with f:
+    with open(path_or_url, "rb") as f:
         stream = v1.open_stream(f)
         if ijson_mod is not None:
             items = ijson_mod.items(stream, "item")
@@ -200,17 +263,20 @@ def main(argv=None):
     os.makedirs(a.out_dir, exist_ok=True)
     res = {"feas_p3b": __version__, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ok": False,
            "min_duration_s": v1.MIN_DUR_S}
+    dl = {}
     try:
         try:
             import ijson
         except ImportError:
             ijson = None
-        rows, total = load_index2(a.index, ijson)
+        rows, total = load_index2(a.index, ijson, dl)
         res["index_entries"] = total
         res.update(summarise2(rows))
         res["ok"] = True
     except Exception:
         res["error"] = traceback.format_exc()[-3000:]
+    if dl:
+        res["download"] = dl
     res["finished"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with open(os.path.join(a.out_dir, "feas_p3b.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(res, f, indent=1)

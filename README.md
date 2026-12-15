@@ -43,6 +43,11 @@ has checked it yet.
   history rules (at least 1, 2 or 3 earlier flights within 365 or 730 days or at any time), collapses re-uploads of
   one flight, and counts crash logs uploaded in a same-day batch. The plan is frozen only if enough cases remain
   for a usable test, or the study closes with these counts.
+- 2026-12-12: the first run of `feas_p3b.py` 0.2.0 failed before counting anything: the index download ended early
+  ("Compressed file ended before the end-of-stream marker was reached"). No count was produced, so nothing was seen.
+- 2026-12-15: `feas_p3b.py` 0.2.1 downloads the index to a temporary file, checks it is complete (Content-Length and
+  a full gzip decode), and tries again up to three more times, 30, 60 and 120 s apart. The counting code is unchanged;
+  new tests cover truncated bodies, network errors and giving up. The result file now records each download try.
 
 ## Licence
 
